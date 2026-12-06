@@ -243,3 +243,96 @@ Montre-moi la sortie du script (nombre de lignes total et par compétition) à l
   their figshare pages on 2026-12-06: CC BY 4.0.
 - Added: an open point in the decision record: the substitutions with `playerIn = 0`
   affect the minutes recomputed in T5; T8 marked "Done (merged)" in `docs/PLAN.md`.
+
+## Entry 5 — Position-aware model (T13)
+
+- **Date:** 2026-12-06
+- **Author:** Paul
+- **Module:** M4 (Clément's module; Clément reviews)
+- **Objective:** build a model that takes the player's position into account (one model
+  per position with a global fallback), its config and its tests on the synthetic fixture,
+  until `make check` exits 0, without any experiment script or metric on the test set.
+
+**Exact prompt:**
+
+Prompt 1 (sent in an earlier session): Je suis Paul, je fais T13 (modèle qui tient compte du poste, module M4 de Clément) sur cette branche, sur la fixture seulement pour l'instant. Lis d'abord ce que docs/repartition.md et report/project_specification.md disent de T13.
+Contexte déjà décidé :
+- T12 (Random Forest) est fait sur une autre branche, non commitée : build_pipeline / tune / run dans src/footrating/models/random_forest.py. T13 suit le même schéma dans son propre fichier.
+- Clément fournit dans T10 (pas encore sur main) scripts/run_experiment.py, configs/experiments/<nom>.yaml, GroupKFold(5) par match, recherche aléatoire, et l'écriture de results/experiments.csv. Ne crée ni script d'expérience ni écriture de experiments.csv.
+- Ne modifie pas .gitignore : models/ ignore src/footrating/models/ jusqu'au merge de T10, c'est attendu. Pas de git add -f.
+Contraintes : Pipeline scikit-learn ajustée sur le train seulement ; réglage avec GroupKFold par matchId sur le train uniquement ; aucune métrique sur le test set (il sert une seule fois, dans T14) ; seed via get_seed() ; config dans configs/experiments/t13_position.yaml (cv = 5, search_budget) ; cv = 3 dans les tests sur la fixture ; aucun test existant modifié.
+Avant de coder : (a) propose deux ou trois façons de rendre le modèle « position-aware » (par exemple un modèle par poste, ou des interactions poste × features) avec leurs pièges (taille des groupes par poste, gardiens), et recommande-en une ; (b) donne un plan étape → vérification. Ne code rien, ne fais aucun commit.
+Below are the messages sent in this session, in order.
+
+Je suis Paul, je fais T13 (modèle qui tient compte du poste, module M4 de Clément) sur cette branche, sur la fixture seulement. Décisions déjà prises :
+- Option A : PerPositionRegressor dans src/footrating/models/position_aware.py, un pipeline (imputer + RandomForestRegressor(random_state=seed)) cloné par poste ayant au moins min_rows lignes, plus un modèle global de secours pour un poste trop petit ou inconnu. Hyperparamètres partagés entre postes. Le poste vient du fichier players, jamais de roleCluster.
+- Le pipeline de base est dupliqué ici (T12 n'est pas sur main).
+- Config configs/experiments/t13_position.yaml : model per_position_rf, cv 5, search_budget 20, min_rows 50, features provisoires de la fixture, pas de seed (get_seed()).
+- Tests dans tests/test_position_aware.py : cv = 3 et min_rows = 3 sur la fixture.
+Interdits : aucun script d'expérience ni écriture de results/experiments.csv (fournis par T10 de Clément), aucune métrique sur le test set, pas de modification de .gitignore ni des tests existants, pas de commit, pas de git add -f.
+Plan étape → vérification : 1. config + test_config_is_valid ; 2. PerPositionRegressor : aiguillage sur un jeu fait main, secours pour un poste inconnu ou trop petit, clone/get_params ; 3. build_pipeline, déterminisme à rtol=1e-12 ; 4. tune avec RandomizedSearchCV + GroupKFold par matchId sur le train, aucun match des deux côtés d'un pli ; 5. run : retire le test, règle sur le train, evaluate() sur la validation, sentinelle NaN sur la cible de test, clés cv_mae et val_* seulement ; 6. make check vert en moins d'une minute.
+Confirme ce plan en 5 lignes maximum, puis attends.
+---
+/boucle T13 sous-objectif : modèle par poste, config et tests sur la fixture (étapes 1 à 6), sans script d'expérience ni écriture de experiments.csv
+---
+OK, vas-y.
+---
+Ni 1 ni 2 : Clément corrige .gitignore (/models/) lui-même, je ferai git merge main ensuite. Ne touche à rien. Lance seulement uv run ruff check src/footrating/models --no-respect-gitignore et uv run ruff format --check src/footrating/models --no-respect-gitignore et donne-moi le résultat. Enregistre la ligne T13 dans docs/PLAN.md avec comme Next step : "Waits for the /models/ fix on main (Clément), then git merge main, make check, decision record, /log-prompt, PR reviewed by Clément". Pas de commit. Note : sur mon poste c'est make, pas mingw32-make.
+---
+Le .gitignore est corrigé sur main et fusionné dans la branche : src/footrating/models/ est suivi, make check passe (38 tests). PLAN.md est déjà à jour, n'y touche pas.
+Propose-moi, sans les écrire :
+(a) docs/decisions/0008-position-aware-model.md (0004 à 0007 sont pris) au format des décisions 0001-0003 : contexte ; décision (option A : PerPositionRegressor, un pipeline imputer + Random Forest par poste ayant au moins min_rows lignes, hyperparamètres partagés, modèle global de secours, poste lu dans players et jamais roleCluster, RandomizedSearchCV + GroupKFold(5) par matchId sur le train, budget « the same budget as announced for T10 (20; NOT VERIFIED until configs/experiments/t10_hgb.yaml is on main) », seed globale, min_rows 50 dans la config et 3 dans les tests) ; alternatives écartées (B : interactions poste × features dans un Ridge ; C : modèle global avec le poste en one-hot, déjà couvert par T10 et T12 ; hyperparamètres par poste, qui multiplient l'espace de recherche) ; points ouverts (features provisoires jusqu'à T7 ; noms de colonnes de T4 : role avec GK, DF, MD, FW et passes_accurate ; le modèle de secours ne voit pas le poste ; pipeline de base dupliqué de T12, à factoriser après les merges de T10, T12 et T13) ;
+(b) les modifications de docs/ARCHITECTURE.md pour T13 (ligne Folders et puce M4). Attention, T12 modifie les mêmes lignes dans une autre PR : fais des ajouts courts.
+(c) le brouillon /log-prompt de T13 (Entry 5 : l'Entry 4 est celle de T4), affiché seulement, rien écrit dans ai_governance/.
+Aucune mention de Claude ou de l'IA dans (a) et (b). Pas de commit.
+---
+Écris (a) et (b) tels quels, puis lance make check et montre git status --short.
+Pour (c) : remplace le bloc « Exact prompt » par les messages que je t'ai envoyés dans cette session, mot pour mot et dans l'ordre (y compris la commande /boucle et ma réponse « Ni 1 ni 2 »), précédés d'une ligne « Prompt 1 (sent in an earlier session): [à coller par Paul] ». Affiche seulement, n'écris rien dans ai_governance/.
+Prépare aussi un brouillon AI_AUDIT, affiché seulement : Error 2 (T12) — la boucle a déclaré make check vert alors que .gitignore (models/) faisait sauter src/footrating/models/ à ruff et à git ; détecté en T13 ; correction /models/ sur main (b5c0c47) ; leçon : vérifier que le juge couvre les fichiers produits (git status et nombre de fichiers vus par ruff).
+Pas de commit.
+
+**Constraints imposed on the AI:**
+
+- *Data schema:* the position comes from the players file, never from `roleCluster`;
+  provisional features from the fixture; work on the synthetic fixture only.
+- *Assumptions:* option A already decided (per-position pipeline cloned for positions
+  with at least `min_rows` rows, global fallback, shared hyperparameters); base pipeline
+  duplicated because T12 is not on main; config `cv` 5, `search_budget` 20, `min_rows` 50,
+  no seed (`get_seed()`); tests with `cv` 3 and `min_rows` 3.
+- *Leakage guardrails:* `RandomizedSearchCV` + `GroupKFold` by `matchId` on train only,
+  with a test that no match is on both sides of a fold; test rows dropped before
+  tuning, with a NaN sentinel on the test target; outputs limited to `cv_mae` and `val_*`;
+  no metric on the test set.
+- *Process:* plan `step → verify` confirmed in 5 lines, then wait; `/boucle` with a
+  sub-goal; no experiment script and no write to `results/experiments.csv` (T10's); no
+  change to `.gitignore` or to existing tests; no `git add -f`; no commit.
+
+**Summary of the AI's answer:**
+
+- `/boucle T13`, 2 rounds. Round 1: `configs/experiments/t13_position.yaml` and
+  `test_config_is_valid`; `make check` exit 0, 25 passed. Round 2:
+  `src/footrating/models/position_aware.py` (`PerPositionRegressor`, `build_pipeline`,
+  `build_model`, `tune`, `run`) and five more tests in `tests/test_position_aware.py`;
+  `make check` exit 0, 30 passed, 7 s.
+- Beyond the agreed plan: a search space (`param_distributions`) in the config; the tests
+  also shrink `search_budget` to 2 and the search space, to keep `make check` fast.
+- The AI noticed that ruff still counted 23 files after two were added, and found that
+  the `.gitignore` line `models/` also ignored `src/footrating/models/`: git did not see
+  the package and ruff skipped it, so the green `make check` did not cover it. It stopped
+  the loop and asked us instead of editing `.gitignore` or using `git add -f`.
+- `ruff check` and `ruff format --check` with `--no-respect-gitignore` on
+  `src/footrating/models`: exit 0 both.
+- `docs/PLAN.md` T13 row updated with the wording we gave.
+- After the `.gitignore` fix was merged: `docs/decisions/0008-position-aware-model.md`
+  written and `docs/ARCHITECTURE.md` updated (Folders rows for `src/footrating/` and
+  `configs/`, one M4 bullet) after our review; `make check` exit 0, 38 passed.
+
+**What we kept / rejected:**
+
+- Kept: the module, config and tests as written in the loop.
+- Rejected: both fixes the AI proposed (anchor the rule in `.gitignore` itself, or rename
+  the package); Clément fixed `.gitignore` to `/models/` on main, and we merged main
+  into the branch.
+- Corrected: the AI gave `mingw32-make check` as the command to verify; on this PC it is
+  `make`.
+- [To check by us before the submission.]

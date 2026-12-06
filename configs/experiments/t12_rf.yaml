@@ -1,0 +1,18 @@
+# T12 (M4): Random Forest tuned with GroupKFold by match on the training set only.
+# The seed is not set here: it comes from footrating.config.get_seed().
+# PROVISIONAL: the feature lists are the columns of the synthetic fixture until T7 is merged;
+# align this file with configs/experiments/t10_hgb.yaml once T10 is on main.
+model: random_forest
+target: playerankScore
+cv: 5               # number of GroupKFold folds (groups = matchId)
+search_budget: 20   # number of grid combinations tried by the random search
+
+features:
+  numeric: [minutes, passes, accurate_passes, shots]
+  categorical: [position]
+
+param_grid:         # 2 x 3 x 3 x 3 = 54 combinations
+  n_estimators: [200, 500]
+  max_depth: [null, 10, 20]
+  min_samples_leaf: [1, 5, 20]
+  max_features: [1.0, 0.5, sqrt]

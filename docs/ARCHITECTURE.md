@@ -42,16 +42,20 @@ Status: planned layout. Parts marked *(planned)* do not exist yet.
 - `player_match.parquet` is built in two steps of M1: T4 writes the keys, context and raw
   event counts (`docs/decisions/0003-player-match-table.md`); T5 adds minutes, goals and
   the target.
+- M4 position-aware model (T13): one pipeline per position, with a global fallback for a
+  small or unseen position; position from the players file, never `roleCluster`
+  (`docs/decisions/0008-position-aware-model.md`).
 
 ## Folders
 
 | Folder | Role | Tracked by git |
 |---|---|---|
-| `src/footrating/` | Python package: all reusable code. `config.py` loads `configs/default.yaml` and the global seed. `data/` downloads the raw files and the official event and tag dictionaries (`download.py`), writes the inventory (`inventory.py`), builds the quarantine table (`side_info.py`) and the player-match table of event counts (`player_match.py`, T4). `split.py` assigns each match to train, validation or test (T2). `evaluation/metrics.py` computes MAE, RMSE, R² and within-match Spearman (T8). `baselines.py` holds the position-mean baseline (T8). `features/`, `models/` *(planned)* | yes |
+| `src/footrating/` | Python package: all reusable code. `config.py` loads `configs/default.yaml` and the global seed. `data/` downloads the raw files and the official event and tag dictionaries (`download.py`), writes the inventory (`inventory.py`), builds the quarantine table (`side_info.py`) and the player-match table of event counts (`player_match.py`, T4). `split.py` assigns each match to train, validation or test (T2). `evaluation/metrics.py` computes MAE, RMSE, R² and within-match Spearman (T8). `baselines.py` holds the position-mean baseline (T8). `models/position_aware.py` holds the per-position random forest (T13). `features/` *(planned)* | yes |
+
 | `scripts/` | Command-line utilities: synthetic fixture (`make_fixture.py`), Moodle archive (`make_zip.py`), raw data download, inventory and quarantine table (`download_raw_data.py`, T1), chronological split (`make_split.py`, T2), player-match table (`build_player_match.py`, T4) | yes |
 | `tests/` | pytest suite run by `make check`; `tests/fixtures/` holds a small synthetic sample | yes |
 | `notebooks/` | Exploration notebooks; they only call functions from `src/` and use relative paths | yes |
-| `configs/` | YAML configs; `default.yaml` holds the seed, split fractions and paths; `split_matches.csv` is the frozen split, read by every module | yes |
+| `configs/` | YAML configs; `default.yaml` holds the seed, split fractions and paths; `split_matches.csv` is the frozen split, read by every module; `experiments/` holds one YAML per model (`t13_position.yaml`, T13) | yes |
 | `data/raw/`, `data/processed/` | Downloaded files and tables built by scripts | no (only `data/README.md`) |
 | `results/` | Metrics and tables written by scripts; every number in the report comes from here | yes |
 | `report/` | Project specification and final report | yes |
@@ -66,3 +70,7 @@ Status: planned layout. Parts marked *(planned)* do not exist yet.
 - Every transformation is fitted inside a scikit-learn `Pipeline` on the training set only.
 - Columns published with the target (`minutesPlayed`, `goalScored`) live in a separate
   quarantine table until a written decision allows them.
+- Advanced models (M4) are tuned with `GroupKFold` grouped by `matchId` on the training set
+  only, then scored on validation; the test set is used once, in the comparison table with
+  bootstrap CIs over test matches (T14). The Random Forest of T12 drops test rows before
+  tuning (`tests/test_random_forest.py`; `docs/decisions/0007-random-forest-tuning.md`).
