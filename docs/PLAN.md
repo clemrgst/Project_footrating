@@ -3,7 +3,7 @@
 One row per task. Source of tasks, owners and dependencies: `docs/repartition.md`.
 "Owner" is who does the task; "Module" is the module it belongs to (its owner reviews).
 Whoever works on a task updates its State and Next step.
-Last update: 2026-12-06 (T4).
+Last update: 2026-12-06 (T13).
 
 States: To do · In progress · In review · Done.
 
@@ -20,8 +20,8 @@ States: To do · In progress · In review · Done.
 | T9 Ridge baseline and error analysis | M3 | Paul | To do | Prepare the Ridge Pipeline on the fixture; real data waits for T2, T7, T8 |
 | T10 Gradient boosting with `GroupKFold` | M4 | Clément | To do | Waits for T22. Before coding: `.gitignore` line `models/` also ignores `src/footrating/models/`; change it to `/models/` |
 | T11 Feature importance and sanity check | M4 | Clément | To do | Waits for T10 |
-| T12 Random Forest with `GroupKFold` | M4 | Paul | To do | Week 3; starts while T22 is in review |
-| T13 Position-aware model | M4 | Paul | To do | Week 3 |
+| T12 Random Forest with `GroupKFold` | M4 | Paul | In progress | Pipeline, search space, config and fixture tests done (`make check` green); align `t12_rf.yaml` with `t10_hgb.yaml` when T10 is on main; decision record; real run after T5/T7 |
+| T13 Position-aware model | M4 | Paul | In progress | Per-position Random Forest with global fallback, config and fixture tests done (`make check` green); decision record; real run after T5/T7 |
 | T14 Comparison table with bootstrap CIs (test set used once) | M4 | Paul | To do | Write the bootstrap function on the fixture; table waits for T10, T12, T13 |
 | T15 Report: introduction, data, methodology, interpretation | — | Clément | To do | Week 4 |
 | T16 Report: results, critical analysis, governance, conclusion | — | Paul | To do | Week 4; results section waits for T14 |
