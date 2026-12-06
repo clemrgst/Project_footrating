@@ -1,0 +1,23 @@
+# T14 (M4): final comparison on the test set, run ONCE (decision record 0011).
+# Run: uv run python scripts/make_comparison_table.py configs/experiments/t14_comparison.yaml
+# The seed is not set here: it comes from footrating.config.get_seed().
+task: T14
+data: data/processed/features.parquet  # scripts/build_features.py (T7)
+split: configs/split_matches.csv
+target: playerankScore
+position_col: role
+experiments: results/experiments.csv   # best_params of T10, T12, T13
+baselines: results/baseline_results.csv  # Ridge alpha and baseline validation scores (T9)
+predictions: data/processed/test_predictions.parquet  # not tracked
+
+n_boot: 500  # draws of the test matches; 500 not 1,000 for time (about 22 min estimated, 0011)
+level: 0.95
+reference: ridge  # objective 3: MAE reduction against Ridge
+
+# Frozen before the test run. Lowest validation MAE: ridge (0.00542, baseline_results.csv).
+models:
+  position_mean: {config: configs/experiments/t9_ridge_real.yaml}
+  ridge: {config: configs/experiments/t9_ridge_real.yaml}
+  hist_gradient_boosting: {run_id: T10-20261206-195426}
+  random_forest: {run_id: T12-20261206-194957}
+  per_position_rf: {run_id: T13-20261206-200713}

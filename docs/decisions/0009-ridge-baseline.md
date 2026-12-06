@@ -54,19 +54,24 @@
   two fits, a NaN target on test rows changes nothing, the script writes the four tables
   in `--out` and leaves `results/` unchanged) and `tests/test_error_analysis.py` (values
   computed by hand, band edges at 29, 30, 60 and 61 minutes, missing minutes).
+- **Results (validation, from `results/baseline_results.csv`):** config
+  `configs/experiments/t9_ridge_real.yaml` (the 67 numeric columns of `t10_hgb.yaml`,
+  `role`, 5 folds, 13 alphas). Chosen alpha 31.6 (10^1.5, inside the grid). Ridge: CV MAE
+  0.00543; validation MAE 0.00542, RMSE 0.00911, R² 0.756, within-match Spearman 0.834.
+  Position mean: validation MAE 0.01255. MAE reduction 56.8 %: the Section 5 criterion
+  (≥ 30 %) is met. Reproduce: `uv run python scripts/run_baselines.py --data
+  data/processed/features.parquet --config configs/experiments/t9_ridge_real.yaml`.
+- **Provenance:** the four files were written at 19:39 on 2026-12-06, before commit
+  `033fba2` (19:46). That commit changes no file read by T9 (`git diff ab24068 033fba2`
+  on `baselines.py`, `evaluation/`, `run_baselines.py`, `split.py`, `config.py`,
+  `default.yaml`, `split_matches.csv` is empty; `t9_ridge_real.yaml` was unchanged), and a
+  rerun at `033fba2` into a temporary folder gave byte-identical files (`cmp`).
+- On validation, Ridge has a lower MAE than the Random Forest (T12, 0.00576) and the
+  per-position model (T13, 0.00591). The T10 line of `results/experiments.csv` was run
+  before T7 and is not comparable (decision 0010).
 - **Open points:**
-  - Features are provisional (the fixture's numeric columns) until T7 is merged.
-  - On the real table the position column is `role` (MD, DF, FW; no GK, see 0008); the
-    fixture uses `position` (GK, DEF, MID, FWD). `position_col` and the categorical
-    feature in `configs/experiments/t9_ridge.yaml` must be updated.
-  - The T5 table is `data/processed/dataset.parquet` (`scripts/build_dataset.py`, line 29;
-    `docs/decisions/0004-minutes-goals-and-target-join.md`, line 21) and its recomputed
-    minutes column is `minutes` (`src/footrating/data/dataset.py`, line 69; decision 0004,
-    line 34), which may be missing for some rows. The real run reads the table produced
-    by T7 if T7 writes a new one.
-  - The specification's criterion (Section 5: Ridge validation MAE at least 30 % lower
-    than the position-mean baseline) must be checked on the real data, from
-    `val_mae_reduction_vs_position_mean` in `results/baseline_results.csv`.
+  - Real-run config fixed in `t9_ridge_real.yaml` (`role`, 67 numeric columns,
+    `features.parquet`, recomputed `minutes`); `t9_ridge.yaml` stays the fixture config.
 - **Files:** `src/footrating/baselines.py`, `src/footrating/evaluation/error_analysis.py`,
   `configs/experiments/t9_ridge.yaml`, `scripts/run_baselines.py`,
   `tests/test_ridge_baseline.py`, `tests/test_error_analysis.py`.

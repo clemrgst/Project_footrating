@@ -18,8 +18,11 @@
   - Hyperparameters are shared by all positions: one `RandomizedSearchCV` over the
     `estimator__model__*` parameters, `GroupKFold(5)` by `matchId` on the training set
     only, scored by MAE.
-  - Budget: the same budget as announced for T10 (20; NOT VERIFIED until
-    `configs/experiments/t10_hgb.yaml` is on main).
+  - Budget: 20 candidates, the same as `configs/experiments/t10_hgb.yaml` on main. For the
+    real run (`t13_position_real.yaml`) the grid is the reduced grid of T12 (decision 0007:
+    36 combinations), so T12 and T13 try the same 20 candidates and differ only by the
+    per-position split. The search runs with `n_jobs=-1` (candidates and folds in parallel;
+    each forest keeps its `random_state`).
   - The position is read from the Wyscout players file, never from `roleCluster`.
   - Seed: the global seed (`footrating.config.get_seed()`), used by the forests and by
     the random search; no seed in the experiment config.
@@ -34,6 +37,10 @@
   - Hyperparameters tuned per position: multiplies the search space by the number of
     positions for the same budget, and the smallest position group would be tuned on few
     rows.
+  - The fixture grid (`n_estimators` up to 400, `max_features` up to 1.0) on the real data:
+    one per-position fit (global + 3 positions, one core) cost 3.2 s per tree with
+    `max_features` 1.0 and 0.25 s with "sqrt"; the estimated upper bound was about 8.5 h
+    sequential, 1 h 30 with `n_jobs=-1`.
 - **Consequences:** five forests are fitted per candidate and per fold (four positions +
   the global model), so tuning costs about five times a single forest. Inside a fold, a
   position below `min_rows` falls back to the global model, so the set of per-position
@@ -52,12 +59,19 @@
   `clone` and `get_params`; identical predictions for two fits (rtol 1e-12); no `matchId`
   on both sides of a fold; `run` returns only `cv_mae` and `val_*`, and a NaN target on
   the test rows changes nothing.
+- **Results (validation, from `results/experiments.csv`):** run `T13-20261206-200713`,
+  commit `033fba2`, seed 42, 5 folds, budget 20; three position models (training rows:
+  MD 12,231, DF 11,125, FW 7,048), GK branch unused. CV MAE 0.00588; validation MAE
+  0.00591, RMSE 0.00995, R² 0.708, within-match Spearman 0.813 (rounded). Best parameters
+  identical to T12, at the same grid edges. Duration: NOT VERIFIED. Reproduce:
+  `uv run python scripts/run_experiment.py configs/experiments/t13_position_real.yaml`.
+  T13 is worse than T12 on validation on all four metrics (MAE 0.00591 vs 0.00576, about
+  +2.6 %; R² 0.708 vs 0.722): one forest per position does not help here. Hypothesis, not
+  tested: T12 already sees `role` one-hot and can split on it, with all 30,404 training
+  rows, while each position forest sees 7,000 to 12,000 rows.
 - **Open points:**
-  - Features are provisional (the fixture's numeric columns) until T7 fixes the feature
-    list.
-  - Column names differ from T4's table: the position is `role` with GK, DF, MD, FW (the
-    fixture uses `position` with GK, DEF, MID, FWD), and `passes_accurate` (the fixture
-    uses `accurate_passes`). The config must be updated after T7.
+  - Features and position column fixed for the real run (`t13_position_real.yaml`:
+    `role`, the 67 numeric columns of `t10_hgb.yaml`).
   - The global fallback model does not see the position.
   - The report must state that the model does not rate goalkeepers.
   - The base pipeline duplicates T12's; to be factored out once T10, T12 and T13 are
