@@ -1,11 +1,11 @@
 # 0006 — Cleaning rules: duplicates, missing values, low-minute rule (T6)
 
 - **Date / author / module:** 2026-12-06 · Clément · M2
-- **Status:** proposed (threshold to confirm with section 3 of `notebooks/eda.ipynb`)
+- **Status:** accepted (threshold checked on training matches, 2026-12-06)
 - **Context:** `data/processed/dataset.parquet` (T5) has one row per (`matchId`,
   `playerId`) with a score. `minutes` is missing for a player with events but no line-up
   or substitution entry (decision record 0004). Very short appearances give few events,
-  so their score is mostly noise for a model that predicts it from event counts.
+  so the model has little to rate them on.
 - **Choice:** applied in this order by `footrating.cleaning.clean`, rows dropped by each
   rule written to `results/cleaning_report.csv`:
   1. duplicate (`matchId`, `playerId`) key: keep the first row (expected count 0, T4 and
@@ -18,10 +18,18 @@
 - **Alternatives rejected:**
   - Impute missing `minutes`: the few affected rows have no line-up record, so no
     reliable value exists; imputation would also need a statistic fitted on train.
-  - No low-minute rule: keeps rows whose target is dominated by noise; this mainly hurts
-    the within-match ranking.
-  - Threshold of 20 or 30 minutes: drops more substitutes, whom the model must also rate;
-    the final value follows the target-vs-minutes table in the notebook.
+  - No low-minute rule: keeps rows with almost no events, whose score the model cannot
+    explain from the statistics of the match.
+  - Threshold of 20 or 30 minutes: drops many more substitutes, whom the model must also
+    rate (training matches: 1,708 rows between 10 and 20 minutes, 1,739 between 20 and
+    30).
+- **Evidence (training matches only, `footrating.eda.target_by_minutes`, run by Clément
+  on 2026-12-06):** rows under 10 minutes have a mean score of 0.0016 (std 0.0090,
+  489 rows), close to the 10–20 bin (0.0024, std 0.0105) and well below full matches
+  (90+ minutes: 0.0081, std 0.0188). The table shows no sharp break at 10 minutes: the
+  threshold is a convention that removes the shortest appearances at a small cost
+  (682 rows, 1.5 % of `dataset.parquet`, `results/cleaning_report.csv`), not a value
+  tuned on the data.
 - **Consequences:** models read `data/processed/dataset_clean.parquet`
   (`configs/experiments/t10_hgb.yaml`). The same rules apply to train, validation and
   test, so the task is "rate players who played at least 10 minutes".

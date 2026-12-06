@@ -2,7 +2,7 @@
 # Run: uv run python scripts/run_experiment.py configs/experiments/t10_hgb.yaml
 task: T10
 model: hist_gradient_boosting
-data: data/processed/dataset_clean.parquet
+data: data/processed/features.parquet  # scripts/build_features.py (T7)
 cv_folds: 5
 search_budget: 20  # random-search candidates; each is fitted cv_folds times
 categorical: [role]
@@ -12,6 +12,15 @@ numeric: [
   defending_duels, defending_duels_won, sliding_tackles, interceptions, clearances,
   dribbles, dribbles_won, touches, accelerations, fouls, yellow_cards, red_cards, offsides,
   saves, gk_exits, events_final_third,
+  # T7 features (footrating.features.FEATURES): rates, spatial share, per-90 values
+  passes_accurate_rate, crosses_accurate_rate, shots_accurate_rate, duels_won_rate,
+  air_duels_won_rate, defending_duels_won_rate, dribbles_won_rate, final_third_share,
+  events_p90, passes_p90, passes_accurate_p90, crosses_p90, crosses_accurate_p90,
+  smart_passes_p90, key_passes_p90, assists_p90, shots_p90, shots_accurate_p90, duels_p90,
+  duels_won_p90, air_duels_p90, air_duels_won_p90, defending_duels_p90,
+  defending_duels_won_p90, sliding_tackles_p90, interceptions_p90, clearances_p90,
+  dribbles_p90, dribbles_won_p90, touches_p90, accelerations_p90, fouls_p90, offsides_p90,
+  events_final_third_p90, goals_p90,
 ]
 param_distributions:
   learning_rate: [0.03, 0.05, 0.1, 0.2]
