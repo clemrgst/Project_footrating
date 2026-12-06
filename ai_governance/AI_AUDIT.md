@@ -57,3 +57,35 @@ Copy this block for each new entry, numbered in order.
   check that the judge covers the files produced (`git status` and the number of files
   seen by ruff) before trusting a green `make check`.
 - **Commit:** b5c0c47 (PR #31)
+
+## Error 3 — Recomputed minutes included stoppage time (T5)
+
+- **Date:** 2026-12-06
+- **Caught by:** Clément (agreement check run on the real data)
+- **Module:** M1 (T5)
+- **AI error:** the AI set full time to "the later of 90 and the last event of the
+  match", assuming PlayeRank counts stoppage time.
+- **How we detected it:** `results/join_report.csv` gave minutes_within_1_share = 0.27;
+  a diagnostic showed a median of 90 for minutesPlayed against 92.4 for ours (for
+  example, a substitute on at minute 67 had 23 minutes in PlayeRank, 28 in ours).
+- **Impact:** wrong minutes for every player, so the 10-minute rule and the per-90
+  features would have been biased.
+- **Correction:** full time fixed at 90, and any exit after minute 90 counts as 90;
+  agreement 99.1 % (decision record 0004).
+- **Commit:** 909b1d1 (merged with PR #34)
+
+## Error 4 — Stacked pull requests merged into the wrong base branch
+
+- **Date:** 2026-12-06
+- **Caught by:** the AI, when it checked main before the mirror step; confirmed by
+  Clément
+- **Module:** project-wide (Git)
+- **AI error:** the AI said that "GitHub will move the next PR onto main" after each
+  merge. GitHub only does this when the base branch is deleted, so PRs #35–#37 were
+  merged into feat/t5, feat/t10 and feat/t11, not into main.
+- **How we detected it:** the GitHub API showed base=feat/t5 for #35, and main had no
+  `src/footrating/models/tuning.py`.
+- **Impact:** T10, T11 and T6 were missing from main while their issues looked done;
+  the mirror would have been built from an incomplete main.
+- **Correction:** one PR from feat/t6 to main (#38) closed #9, #13 and #14.
+- **Commit:** PR #38
