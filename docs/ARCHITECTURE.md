@@ -39,12 +39,16 @@ Status: planned layout. Parts marked *(planned)* do not exist yet.
      predicted rating  →  metrics (MAE, RMSE, R², within-match Spearman)  →  results/
 ```
 
+- `player_match.parquet` is built in two steps of M1: T4 writes the keys, context and raw
+  event counts (`docs/decisions/0003-player-match-table.md`); T5 adds minutes, goals and
+  the target.
+
 ## Folders
 
 | Folder | Role | Tracked by git |
 |---|---|---|
-| `src/footrating/` | Python package: all reusable code. `config.py` loads `configs/default.yaml` and the global seed. `data/` downloads the raw files (`download.py`), writes the inventory (`inventory.py`) and builds the quarantine table (`side_info.py`). `split.py` assigns each match to train, validation or test (T2). `evaluation/metrics.py` computes MAE, RMSE, R² and within-match Spearman (T8). `baselines.py` holds the position-mean baseline (T8). `features/`, `models/` *(planned)* | yes |
-| `scripts/` | Command-line utilities: synthetic fixture (`make_fixture.py`), Moodle archive (`make_zip.py`), raw data download, inventory and quarantine table (`download_raw_data.py`, T1), chronological split (`make_split.py`, T2) | yes |
+| `src/footrating/` | Python package: all reusable code. `config.py` loads `configs/default.yaml` and the global seed. `data/` downloads the raw files and the official event and tag dictionaries (`download.py`), writes the inventory (`inventory.py`), builds the quarantine table (`side_info.py`) and the player-match table of event counts (`player_match.py`, T4). `split.py` assigns each match to train, validation or test (T2). `evaluation/metrics.py` computes MAE, RMSE, R² and within-match Spearman (T8). `baselines.py` holds the position-mean baseline (T8). `features/`, `models/` *(planned)* | yes |
+| `scripts/` | Command-line utilities: synthetic fixture (`make_fixture.py`), Moodle archive (`make_zip.py`), raw data download, inventory and quarantine table (`download_raw_data.py`, T1), chronological split (`make_split.py`, T2), player-match table (`build_player_match.py`, T4) | yes |
 | `tests/` | pytest suite run by `make check`; `tests/fixtures/` holds a small synthetic sample | yes |
 | `notebooks/` | Exploration notebooks; they only call functions from `src/` and use relative paths | yes |
 | `configs/` | YAML configs; `default.yaml` holds the seed, split fractions and paths; `split_matches.csv` is the frozen split, read by every module | yes |

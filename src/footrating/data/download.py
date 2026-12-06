@@ -35,6 +35,11 @@ RAW_FILES = [
             "3dc210a4805dda5337b0ff9f7eaa407a"),
     RawFile("playerank.json", 9361148, "https://ndownloader.figshare.com/files/16972010",
             "dbb3671e04eb37f30ef4006986748812"),
+    # Official dictionaries, read from the figshare API on 2026-12-06.
+    RawFile("tags2name.csv", 11743818, "https://ndownloader.figshare.com/files/21385239",
+            "e7acb14918d00e40c80a898b1da8fc39"),
+    RawFile("eventid2name.csv", 11743836, "https://ndownloader.figshare.com/files/21385245",
+            "46daf16100ece0c743eedc9adcfea162"),
 ]  # fmt: skip
 
 
