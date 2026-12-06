@@ -1,0 +1,8 @@
+step,rows
+rows_in,44133
+dropped_duplicate_key,0
+dropped_missing_target,0
+dropped_missing_role,0
+dropped_missing_minutes,16
+dropped_low_minutes,682
+rows_out,43435

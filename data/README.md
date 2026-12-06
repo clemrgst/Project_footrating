@@ -18,6 +18,13 @@ This folder is not tracked by git (see `.gitignore`); only this README and the e
     event counts (T4; schema in `docs/decisions/0003-player-match-table.md`); minutes,
     goals and target are added by T5. Built by
     `uv run python scripts/build_player_match.py`.
+  - `dataset.parquet`: `player_match.parquet` + `minutes`, `goals` (recomputed from the
+    raw files) + `playerankScore`, rows with a score only (T5; decision record 0004).
+    Built by `uv run python scripts/build_dataset.py`, which also writes
+    `results/join_report.csv`.
+  - `dataset_clean.parquet`: `dataset.parquet` after the cleaning rules (T6; decision
+    record 0006). Built by `uv run python scripts/clean_dataset.py`, which also writes
+    `results/cleaning_report.csv`.
   - `playerank_side_info.parquet`: quarantine table for `minutesPlayed` and `goalScored`
     (published with the target). Never joined to the feature table by default;
     see `report/project_specification.md`, Section 6.
