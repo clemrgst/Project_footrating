@@ -2,6 +2,8 @@
 append one line to results/experiments.csv. The test set is dropped before anything.
 
     uv run python scripts/run_experiment.py configs/experiments/t10_hgb.yaml
+    uv run python scripts/run_experiment.py configs/experiments/t12_rf_real.yaml
+    uv run python scripts/run_experiment.py configs/experiments/t13_position_real.yaml
 """
 
 import argparse
@@ -11,8 +13,15 @@ import pandas as pd
 
 from footrating.config import PROJECT_ROOT, get_seed, load_config
 from footrating.experiments import append_run
-from footrating.models.tuning import run
+from footrating.models import position_aware, random_forest, tuning
 from footrating.split import load_frozen_split
+
+# config["model"] -> function returning (fitted search, scores); test rows already dropped
+RUNNERS = {
+    "hist_gradient_boosting": tuning.run,
+    "random_forest": random_forest.run_search,
+    "per_position_rf": position_aware.run_search,
+}
 
 
 def main() -> None:
@@ -25,7 +34,7 @@ def main() -> None:
     data = data.merge(load_frozen_split()[["matchId", "split"]], on="matchId", how="inner")
     data = data[data["split"] != "test"]
 
-    search, scores = run(data, config, seed)
+    search, scores = RUNNERS[config["model"]](data, config, seed)
     line = append_run(
         {
             "run_id": f"{config['task']}-{pd.Timestamp.now():%Y%m%d-%H%M%S}",
@@ -34,7 +43,7 @@ def main() -> None:
             "config": args.config,
             "seed": seed,
             "search_budget": config["search_budget"],
-            "cv_folds": config["cv_folds"],
+            "cv_folds": config.get("cv_folds", config.get("cv")),  # T10 / T12, T13 key
             "best_params": json.dumps(search.best_params_, sort_keys=True),
             **scores,
         }

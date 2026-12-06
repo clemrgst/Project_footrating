@@ -58,6 +58,13 @@ def run(rows: pd.DataFrame, config: dict[str, Any], seed: int) -> dict[str, floa
 
     Test rows are dropped first. Returns cv_mae and the four validation metrics.
     """
+    return run_search(rows, config, seed)[1]
+
+
+def run_search(
+    rows: pd.DataFrame, config: dict[str, Any], seed: int
+) -> tuple[RandomizedSearchCV, dict[str, float]]:
+    """Same as `run`, but also returns the fitted search (for scripts/run_experiment.py)."""
     rows = rows[rows["split"] != "test"]
     train = rows[rows["split"] == "train"]
     valid = rows[rows["split"] == "validation"]
@@ -65,4 +72,4 @@ def run(rows: pd.DataFrame, config: dict[str, Any], seed: int) -> dict[str, floa
     feats = config["features"]
     pred = search.predict(valid[feats["numeric"] + feats["categorical"]])
     scores = evaluate(valid[config["target"]], pred, valid["matchId"])
-    return {"cv_mae": -search.best_score_, **{f"val_{k}": v for k, v in scores.items()}}
+    return search, {"cv_mae": -search.best_score_, **{f"val_{k}": v for k, v in scores.items()}}

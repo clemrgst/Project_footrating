@@ -16,10 +16,17 @@
     training set only, scored by MAE; the best configuration is refitted on the whole
     training set, then scored once on the validation set with
     `footrating.evaluation.metrics.evaluate`.
-  - Search space: `n_estimators` [200, 500], `max_depth` [None, 10, 20],
-    `min_samples_leaf` [1, 5, 20], `max_features` [1.0, 0.5, "sqrt"] (54 combinations);
-    budget of 20 combinations, the same budget as announced for T10 (20; NOT VERIFIED
-    until `configs/experiments/t10_hgb.yaml` is on `main`).
+  - Search space: on the fixture config `t12_rf.yaml`, `n_estimators` [200, 500],
+    `max_depth` [None, 10, 20], `min_samples_leaf` [1, 5, 20], `max_features`
+    [1.0, 0.5, "sqrt"] (54 combinations). For the real run (`t12_rf_real.yaml`), a reduced
+    grid shared with T13: `n_estimators` [100, 200], `max_depth` [None, 10, 20],
+    `min_samples_leaf` [1, 5, 20], `max_features` ["sqrt", 0.33] (36 combinations). Budget
+    of 20 candidates, the same as `configs/experiments/t10_hgb.yaml` on main.
+  - Real-run features: the 67 numeric columns of `t10_hgb.yaml` (T4/T5 counts and the 35
+    T7 features) and `role` one-hot encoded; data `data/processed/features.parquet`.
+    `t12_rf.yaml` stays the fixture config read by `tests/test_random_forest.py`;
+    `scripts/run_experiment.py` calls `random_forest.run_search` (same scores as `run`,
+    plus the fitted search for `best_params`).
   - Seed: the global seed from `footrating.config.get_seed()`, used by the forest and by
     the random search; no seed in `configs/experiments/t12_rf.yaml`.
   - Determinism: with `n_jobs=-1` the forest sums the tree predictions in a
@@ -37,6 +44,11 @@
     avoid two conflicting edits of the same line.
   - `n_jobs=1` for bit-exact predictions: much slower on the real table, for differences
     far below any reported precision.
+  - The 54-combination grid on the real data: single fits timed on the training rows
+    (2026-12-06, 8 cores) cost 0.30 s per tree with `max_features` 1.0, 0.09 s with 0.5
+    and 0.03 s with "sqrt"; the 20 sampled candidates gave an estimated upper bound of
+    about 60 min. The 67 features are strongly redundant (counts, per-90 values, rates),
+    so dropping 1.0 and 0.5 is the cheapest cut.
 - **Consequences:** T12 adds `build_pipeline`, `tune` and `run` in
   `src/footrating/models/random_forest.py` and the config
   `configs/experiments/t12_rf.yaml`; no number is written to `results/` until the real run.
@@ -48,13 +60,17 @@
   (`cv` = 5, budget ≤ grid size, no forbidden column, no seed), determinism with the same
   seed, no `matchId` in both parts of a fold (`cv` = 3 on the fixture), and a sentinel
   test where a NaN target on test rows would make `fit` or `evaluate` raise.
+- **Results (validation, from `results/experiments.csv`):** run `T12-20261206-194957`,
+  commit `033fba2`, seed 42, 5 folds, budget 20. CV MAE 0.00577; validation MAE 0.00576,
+  RMSE 0.00971, R² 0.722, within-match Spearman 0.816 (rounded). Best parameters:
+  `max_depth` None, `max_features` 0.33, `min_samples_leaf` 5, `n_estimators` 200.
+  `max_features` and `n_estimators` are at the upper edge of the reduced grid and
+  `max_depth` at "no limit": the optimum may lie outside the grid. Duration: NOT VERIFIED.
+  Reproduce: `uv run python scripts/run_experiment.py configs/experiments/t12_rf_real.yaml`.
+  On the same validation set, the Ridge baseline (T9, decision 0009) has a lower MAE
+  (0.00542); no CI yet, the comparison with CIs is T14's.
 - **Open points:**
-  - The features are provisional: the fixture columns (`minutes`, `passes`,
-    `accurate_passes`, `shots`, `position`) until T7 is merged. The player-match table of
-    T4 uses other names (`passes_accurate`, and `role` with codes GK, DF, MD, FW;
-    `docs/decisions/0003-player-match-table.md`), so the features and the position column
-    of `t12_rf.yaml` must be updated.
-  - `configs/experiments/t12_rf.yaml` must be aligned with
-    `configs/experiments/t10_hgb.yaml` once T10 is on `main`.
+  - Grid edge: a wider grid (`max_features` 0.5, 300–500 trees) could improve the forest;
+    to be tried only if time allows, chosen on CV, never on test.
 - **Files:** `src/footrating/models/random_forest.py`, `configs/experiments/t12_rf.yaml`,
   `tests/test_random_forest.py`.

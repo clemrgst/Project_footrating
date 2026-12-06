@@ -1,0 +1,36 @@
+# T12 (M4): Random Forest tuned with GroupKFold by match, on the REAL features (T7).
+# t12_rf.yaml stays the fixture config read by tests/test_random_forest.py.
+# Run: uv run python scripts/run_experiment.py configs/experiments/t12_rf_real.yaml
+# The seed is not set here: it comes from footrating.config.get_seed().
+task: T12
+model: random_forest
+data: data/processed/features.parquet  # scripts/build_features.py (T7)
+target: playerankScore
+cv: 5               # number of GroupKFold folds (groups = matchId)
+search_budget: 20   # random-search candidates, same budget as T10
+
+features:
+  categorical: [role]
+  # Same numeric columns as t10_hgb.yaml (T4/T5 counts + the 35 T7 features)
+  numeric: [
+    minutes, goals, events, passes, passes_accurate, crosses, crosses_accurate, smart_passes,
+    key_passes, assists, shots, shots_accurate, duels, duels_won, air_duels, air_duels_won,
+    defending_duels, defending_duels_won, sliding_tackles, interceptions, clearances,
+    dribbles, dribbles_won, touches, accelerations, fouls, yellow_cards, red_cards, offsides,
+    saves, gk_exits, events_final_third,
+    # T7 features (footrating.features.FEATURES): rates, spatial share, per-90 values
+    passes_accurate_rate, crosses_accurate_rate, shots_accurate_rate, duels_won_rate,
+    air_duels_won_rate, defending_duels_won_rate, dribbles_won_rate, final_third_share,
+    events_p90, passes_p90, passes_accurate_p90, crosses_p90, crosses_accurate_p90,
+    smart_passes_p90, key_passes_p90, assists_p90, shots_p90, shots_accurate_p90, duels_p90,
+    duels_won_p90, air_duels_p90, air_duels_won_p90, defending_duels_p90,
+    defending_duels_won_p90, sliding_tackles_p90, interceptions_p90, clearances_p90,
+    dribbles_p90, dribbles_won_p90, touches_p90, accelerations_p90, fouls_p90, offsides_p90,
+    events_final_third_p90, goals_p90,
+  ]
+
+param_grid:         # 2 x 3 x 3 x 2 = 36 combinations; reduced to keep the run under 30 min
+  n_estimators: [100, 200]
+  max_depth: [null, 10, 20]
+  min_samples_leaf: [1, 5, 20]
+  max_features: [sqrt, 0.33]

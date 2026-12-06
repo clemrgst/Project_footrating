@@ -85,6 +85,7 @@ def tune(train: pd.DataFrame, config: dict[str, Any], seed: int | None = None):
         scoring="neg_mean_absolute_error",
         cv=GroupKFold(n_splits=config["cv"]),
         random_state=seed,
+        n_jobs=-1,  # candidates and folds in parallel; each forest keeps its random_state
     )
     return search.fit(X, train[config["target"]], groups=train[config["group_col"]])
 
@@ -94,9 +95,17 @@ def run(rows: pd.DataFrame, config: dict[str, Any], seed: int | None = None) -> 
 
     `rows` needs a `split` column ("train", "validation", "test").
     """
+    return run_search(rows, config, seed)[1]
+
+
+def run_search(
+    rows: pd.DataFrame, config: dict[str, Any], seed: int | None = None
+) -> tuple[RandomizedSearchCV, dict[str, float]]:
+    """Same as `run`, but also returns the fitted search (for scripts/run_experiment.py)."""
     rows = rows[rows["split"] != "test"]
     train, valid = rows[rows["split"] == "train"], rows[rows["split"] == "validation"]
     search = tune(train, config, seed)
     X_valid = valid[config["features"] + [config["position_col"]]]
     scores = evaluate(valid[config["target"]], search.predict(X_valid), valid[config["group_col"]])
-    return {"cv_mae": float(-search.best_score_), **{f"val_{k}": v for k, v in scores.items()}}
+    scores = {f"val_{k}": v for k, v in scores.items()}
+    return search, {"cv_mae": float(-search.best_score_), **scores}
