@@ -80,7 +80,7 @@ All targets below are set before seeing the data and will be revised only throug
 ## 8. Baseline Strategy
 
 1. **Position mean:** predict the mean target of the player's position, computed on the training set. It shows how much of the score is explained by role alone and is the floor every model must beat.
-2. **Ridge regression:** linear model on standardised features and one-hot position. The scaler and encoder are fitted on the training set only, inside a scikit-learn `Pipeline`. The regularisation strength `alpha` is chosen on the validation set only. Ridge is appropriate because many count features are correlated (e.g. passes and accurate passes) and because PlayeRank itself is built from weighted event features, so a linear model is a strong and interpretable reference.
+2. **Ridge regression:** linear model on standardised features and one-hot position. The scaler and encoder are fitted on the training set only, inside a scikit-learn `Pipeline`. The regularisation strength `alpha` is chosen by `GroupKFold` cross-validation grouped by match on the training set only, like the advanced models; the validation set only scores the chosen model (`docs/decisions/0009-ridge-baseline.md`). Ridge is appropriate because many count features are correlated (e.g. passes and accurate passes) and because PlayeRank itself is built from weighted event features, so a linear model is a strong and interpretable reference.
 
 ## 9. Evaluation Strategy
 
@@ -120,7 +120,7 @@ Results are reported for validation and test, with bootstrap 95% confidence inte
 | 2 | T6 | M2 | Cleaning (missing values, duplicates, low-minute rule) and EDA notebook | Clément | Paul | 4 h |
 | 2 | T7 | M2 | Feature engineering (rates, per-90 features, spatial shares) | Paul | Clément | 2 h |
 | 2 | T8 | M3 | Metric functions (MAE, RMSE, R², within-match Spearman); position-mean baseline | Clément | Paul | 2 h |
-| 2 | T9 | M3 | Ridge baseline (alpha on validation); results table; error analysis | Paul | Clément | 3 h |
+| 2 | T9 | M3 | Ridge baseline (alpha by GroupKFold on train); results table; error analysis | Paul | Clément | 3 h |
 | 3 (30%) | T10 | M4 | Gradient boosting with `GroupKFold` tuning | Clément | Paul | 5 h |
 | 3 | T11 | M4 | Feature importance (permutation, SHAP) and football sanity check | Clément | Paul | 3 h |
 | 3 | T12 | M4 | Random Forest with `GroupKFold` tuning | Paul | Clément | 3 h |

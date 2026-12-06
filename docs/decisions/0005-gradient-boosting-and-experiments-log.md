@@ -1,7 +1,7 @@
 # 0005 — Gradient boosting with GroupKFold, and the experiments log format (T10)
 
 - **Date / author / module:** 2026-12-06 · Clément · M4
-- **Status:** proposed
+- **Status:** accepted (two runs on the real data, 2026-12-06)
 - **Context:** the specification (Sections 7 and 9) asks for gradient boosting tuned with
   `GroupKFold` by match on the training set, then checked on validation; T12 and T13 must
   log their runs the same way so T14 can compare them.
@@ -36,6 +36,11 @@
 - **How to verify:** `make check` runs `tests/test_tuning.py`;
   `uv run python scripts/run_experiment.py configs/experiments/t10_hgb.yaml` appends one
   line to `results/experiments.csv` and prints it.
+- **Results (validation, `results/experiments.csv`):** without the T7 features, MAE
+  0.00577, R² 0.728, within-match Spearman 0.817; with them, MAE 0.00560, R² 0.734,
+  Spearman 0.824. In both runs the best parameters are at the edge of the grid
+  (`max_iter` 800, `max_leaf_nodes` 63). The comparison with the Ridge baseline (T9) and
+  the test-set scores come from T14.
 - **Files:** `src/footrating/models/tuning.py`, `src/footrating/experiments.py`,
   `scripts/run_experiment.py`, `configs/experiments/t10_hgb.yaml`, `tests/test_tuning.py`,
   `.gitignore`, `results/experiments.csv`.

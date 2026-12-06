@@ -1,0 +1,16 @@
+# T9 (M3): Ridge baseline, alpha tuned with GroupKFold by match on the training set only.
+# The seed is not set here: it comes from footrating.config.get_seed().
+# PROVISIONAL: the feature lists and column names are those of the synthetic fixture until
+# T7 is merged. On the real table the position column is `role` (MD, DF, FW).
+model: ridge
+target: playerankScore
+group_col: matchId
+position_col: position
+minutes_col: minutes  # recomputed minutes (T5), never minutesPlayed
+cv: 5                 # number of GroupKFold folds (groups = matchId)
+
+features:
+  numeric: [minutes, passes, accurate_passes, shots]
+  categorical: [position]
+
+alpha_logspace: [-3, 3, 13]  # numpy.logspace(start, stop, num): 13 alphas from 1e-3 to 1e3

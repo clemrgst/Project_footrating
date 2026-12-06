@@ -1,7 +1,7 @@
 # 0004 — Minutes and goals recomputed from raw files; target join (T5)
 
 - **Date / author / module:** 2026-12-06 · Clément · M1
-- **Status:** proposed
+- **Status:** accepted (checked on the real data, 2026-12-06)
 - **Context:** `minutesPlayed` and `goalScored` are published in `playerank.json` with the
   target, so they stay in quarantine (`data/processed/playerank_side_info.parquet`,
   specification Section 6). The model still needs minutes (per-90 features, low-minute
