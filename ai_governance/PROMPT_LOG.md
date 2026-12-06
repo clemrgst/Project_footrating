@@ -150,3 +150,96 @@ Avant de coder, donne-moi un plan étape → vérification et attends mon accord
 - Corrected: the owner of T3 was marked NOT VERIFIED; Section 10 of `report/project_specification.md` gives "Both".
 - Corrected: `/boucle T20` would have read T20's own "Done when" and looped on itself; we added an optional sub-goal after the task ID, which replaces the "Done when" for that loop.
 - Added: a limitation in `docs/boucles.md`: the goal was met in round 1, so the run did not exercise recovery from a failure or the 10-round cap.
+
+## Entry 4 — Player-match table from Wyscout events (T4)
+
+- **Date:** 2026-12-06
+- **Author:** Paul
+- **Module:** M1
+- **Objective:** design, with Clément's review before any code, the schema of
+  `data/processed/player_match.parquet` (one row per player and match, raw event counts),
+  then build it and test it until `make check` exits 0 (prompt 4, T4).
+
+**Exact prompt:**
+
+Prompt 4 of prompts/PROMPTS.md was not pasted as such; below are the messages actually sent, in order.
+
+Je suis Paul, je fais T4 (module M1) sur cette branche. Lis docs/repartition.md (T4), docs/ARCHITECTURE.md, le prompt 4 de prompts/PROMPTS.md et le code de T1 dans src/footrating/data/. Propose-moi le schéma de player_match.parquet (colonnes, types, clé) sans rien coder : je dois le montrer à Clément avant.
+---
+On suit repartition.md : T4 = clés et comptes, T5 = minutes, buts, note. 2. OK pour l'union sur les 1 826 matchs de split_matches.csv. Avant de finaliser le schéma : télécharge les dictionnaires officiels des tags et des événements depuis la collection figshare Wyscout (URL et MD5 tirés de l'API, comme dans T1, dans download.py) et refais la table des comptes à partir d'eux ; retire tout tag que tu ne trouves pas. Compte les valeurs réelles de role.code2. Cite la source de l'orientation de x, sinon retire events_final_third. Pas de xG : à noter dans la fiche de décision. Le PROMPT_LOG de T4 est l'Entry 4. Ne code rien d'autre et ne fais aucun commit : montre-moi le schéma révisé.
+---
+Clément a validé le découpage T4/T5, l'union des lignes et la liste des colonnes. Après la révision, montre-moi le schéma final et la fiche docs/decisions/0003-player-match-table.md (ou le numéro suivant libre) avant de l'enregistrer.
+---
+/boucle T4
+---
+Oui, lance la boucle. Dans tests/test_player_match.py, ajoute ces cas sur la fixture synthétique :
+- un joueur présent sur la feuille de match mais sans aucun événement → une ligne avec tous les comptes à 0 ;
+- un tag 503/504 sur un duel défensif → non compté dans dribbles ;
+- une clé en double ou un compte « réussi » supérieur au total → validate lève une erreur.
+Montre-moi la sortie du script (nombre de lignes total et par compétition) à la fin.
+
+**Constraints imposed on the AI:**
+
+- *Data schema:* propose the schema (columns, types, key) without coding, to be shown to
+  Clément first; follow `docs/repartition.md`: T4 = keys and event counts, T5 (Clément)
+  = minutes, goals and target join; rows = union of players with events and players in
+  the line-up or substituted in, over the 1,826 matches of `configs/split_matches.csv`.
+- *Evidence:* event and tag meanings taken from the official dictionaries of the Wyscout
+  figshare collection (URL and MD5 read from the figshare API, added to `download.py` as
+  in T1); drop any tag not found there; count the real values of `role.code2`; cite a
+  source for the orientation of `x` or drop `events_final_third`; every number in `docs/`
+  printed by a script of the repository (rule 3).
+- *Leakage guardrails:* no column from `playerank.json` (`roleCluster`, `minutesPlayed`,
+  `goalScored`, `playerankScore`) in the T4 table; no xG, and the reason written in the
+  decision record.
+- *Tests:* on the synthetic fixture: a line-up player with no event has all counts at 0;
+  a take-on tag (503/504) on a defending duel is not a dribble; `validate` raises on a
+  duplicate key or on a "successful" count above its total.
+- *Process:* no other code than `download.py` before the schema was validated; show
+  every document before saving it; no commit; show the script output (rows, total and
+  per competition) at the end.
+
+**Summary of the AI's answer:**
+
+- Schema proposal from the T1 code and a read-only inspection of the raw files; on
+  England, it compared the keys of the events, the line-ups and `playerank.json`
+  (every `playerank.json` key had events; some event players had no score).
+- `src/footrating/data/download.py`: `tags2name.csv` and `eventid2name.csv` added (figshare
+  items 11743818 and 11743836, MD5 checked after download). The figshare API returned no
+  licence for any item of the collection and the figshare pages answered 403, so the AI
+  marked the licence NOT VERIFIED.
+- Orientation of `x` cited from the data paper (Pappalardo et al., 2019, "Data Records ›
+  Events"), read in full text through Europe PMC (PMC6817871) after nature.com redirected
+  to a login page.
+- `docs/decisions/0003-player-match-table.md`: rows, key, 30 count columns defined by
+  event, sub-event and tag ids, rejected alternatives (xG, `shots_on_target`,
+  `fouls_suffered`, dribbles on defending duels), open points.
+- `/boucle T4`, 4 rounds: `src/footrating/data/player_match.py` (`count_events`,
+  `lineup_keys`, `build_player_match`, `validate`), `tests/test_player_match.py`
+  (synthetic raw files in `tmp_path`), `scripts/build_player_match.py`. Round 2 failed on
+  a ruff rule (B905) in the new test; the AI rewrote the assertion without `# noqa`.
+- On the real data, `validate` stopped the script: substitutions with `playerIn = 0`
+  created rows with `playerId` 0 and no role. The AI dropped them, as events with
+  `playerId` 0 already were, and added the case to the fixture.
+- Output of `uv run python scripts/build_player_match.py`: 8 substitutions with
+  `playerIn = 0` ignored; 50,636 rows, 35 columns; 1,826 matches; England 10,450,
+  France 10,521, Germany 8,509, Italy 10,594, Spain 10,562. `make check`: exit 0,
+  32 passed.
+- `docs/ARCHITECTURE.md`, `data/README.md` and `docs/PLAN.md` updated after our review.
+
+**What we kept / rejected:**
+
+- Kept: the T4/T5 split from `docs/repartition.md` rather than the full scope of prompt 4
+  (minutes and target join stay in T5); the union of rows; the column list (validated by
+  Clément).
+- Corrected: the first schema gave tag meanings from memory (marked NOT VERIFIED); we
+  required the official dictionaries; `fouls_suffered` was removed (no matching tag) and
+  `shots_on_target` renamed `shots_accurate` to match the dictionary label.
+- Corrected: the AI announced 31 count columns in its schema; there are 30.
+- Corrected: the AI wanted to cite the 8 ignored substitutions from an ad hoc command; we
+  had `scripts/build_player_match.py` print the count, so the decision record refers to
+  the script (rule 3).
+- Corrected: the licence of the two dictionaries, left NOT VERIFIED by the AI; we checked
+  their figshare pages on 2026-12-06: CC BY 4.0.
+- Added: an open point in the decision record: the substitutions with `playerIn = 0`
+  affect the minutes recomputed in T5; T8 marked "Done (merged)" in `docs/PLAN.md`.

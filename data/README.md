@@ -8,8 +8,16 @@ This folder is not tracked by git (see `.gitignore`); only this README and the e
     <https://figshare.com/collections/_/4415000>.
   - PlayeRank scores (`playerank.json`), CC BY 4.0,
     <https://figshare.com/articles/PlayeRanks/9361148>.
+  - Official Wyscout dictionaries, same figshare collection, CC BY 4.0 (licence checked
+    on their figshare pages on 2026-12-06): `eventid2name.csv`
+    (<https://figshare.com/articles/dataset/11743836>) and `tags2name.csv`
+    (<https://figshare.com/articles/dataset/11743818>). Not listed in the inventory
+    below, which covers `.json` and `.zip` files only.
 - `processed/`: tables built by scripts in `src/`.
-  - `player_match.parquet`: one row per (`matchId`, `playerId`), features and target.
+  - `player_match.parquet`: one row per (`matchId`, `playerId`), keys, context and raw
+    event counts (T4; schema in `docs/decisions/0003-player-match-table.md`); minutes,
+    goals and target are added by T5. Built by
+    `uv run python scripts/build_player_match.py`.
   - `playerank_side_info.parquet`: quarantine table for `minutesPlayed` and `goalScored`
     (published with the target). Never joined to the feature table by default;
     see `report/project_specification.md`, Section 6.
