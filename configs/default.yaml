@@ -8,6 +8,10 @@ split:
   validation: 0.15
   test: 0.15
 
+cleaning:
+  # Rows with fewer recomputed minutes are dropped (decision record 0006, T6).
+  min_minutes: 10
+
 paths:
   raw: data/raw
   processed: data/processed
