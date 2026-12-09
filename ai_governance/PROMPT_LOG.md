@@ -44,7 +44,12 @@ Copy this block for each new entry, numbered in order.
 **Exact prompt:**
 
 ```
-[Paste prompt 0 exactly as sent, from "Nous sommes Clément et Paul, ESILV A4, majeure DIA (DIA 6)…" to "…voir le prompt 3 pour le format)."]
+Étape 1 – Données (ne code rien encore) :
+a. Statistiques : nous voulons les calculer nous-mêmes à partir de données d'événements. Vérifie StatsBomb Open Data (github.com/statsbomb/open-data) : licence exacte et obligations de citation, compétitions et saisons disponibles, nombre de matchs, et quelles statistiques par joueur on peut en tirer (minutes, passes, passes réussies, tirs, xG, duels, tacles, interceptions, dribbles…). Propose au plus 2 autres sources d'événements ouvertes.
+b. Notes par joueur et par match (la cible) : cherche des sources dont la licence ou les conditions d'utilisation AUTORISENT explicitement la réutilisation (dataset publié sur Kaggle, Hugging Face, Zenodo, article scientifique, API avec offre gratuite éducative…). Exclus FotMob, SofaScore, WhoScored et tout site dont les conditions interdisent le scraping. Pour chaque candidat : URL, licence citée mot pour mot, compétitions et saisons, nombre de joueurs-matchs, et surtout recouvrement avec les matchs de l'étape a (mêmes matchs ? comment relier les joueurs ?).
+c. Repli si aucune source de notes ne convient : note construite à partir des événements par un modèle de valeur des actions (VAEP, librairie socceraction). Explique-la en 10 lignes, avec ses limites et ce que deviendrait la baseline.
+Règle : n'affirme rien que tu n'as pas vu sur la page ; sinon écris « NOT VERIFIED ». Nous vérifierons chaque lien.
+Arrête-toi et attends notre choix.
 ```
 
 **Constraints imposed on the AI:**
@@ -77,7 +82,27 @@ Copy this block for each new entry, numbered in order.
 **Exact prompt:**
 
 ```
-[Paste prompt 2 exactly as sent.]
+Configure le dépôt pour un travail à deux, reproductible, en Python, ET conforme à la structure .zip imposée par Moodle (docs/LAB5-FullProject.pdf, page 5) :
+
+Group_[XX]_DS_Project/
+├── requirements.txt          (versions figées)
+├── notebooks/ et src/        (chemins relatifs uniquement)
+├── report/                   (Report_Group_[XX].pdf à la fin)
+└── ai_governance/
+    ├── CONTRIBUTIONS.md
+    ├── PROMPT_LOG.md
+    └── AI_AUDIT.md
+
+Avant tout, vérifie que le dépôt n'est pas dans un dossier synchronisé (OneDrive, Google Drive, Dropbox, iCloud). Si c'est le cas, arrête-toi et préviens-moi.
+
+- Environnement : uv, pyproject.toml, uv.lock, ruff, pytest, pre-commit. requirements.txt généré par `uv export --no-hashes > requirements.txt`.
+- Makefile : install, format, lint, test, requirements, `make check` (lint + tests, renvoie 0 seulement si tout passe, moins d'une minute, test de fumée sur un petit échantillon commité dans tests/fixtures/, jamais un entraînement complet) et `make zip` (produit Group_[XX]_DS_Project.zip sans data/ ni modèles).
+- Dossiers : src/, tests/, notebooks/, configs/ (dont une seed globale utilisée partout), docs/, report/, results/, ai_governance/, data/raw et data/processed (ignorés par git), .env.example, README.md en anglais (installer, télécharger les données, reproduire les résultats).
+- CI GitHub Actions qui lance `make check` sur chaque PR.
+- CONTRIBUTING.md : une branche par tâche (feat/, fix/, exp/), commits courts et préfixés, PR relue par l'autre, CI verte, squash merge. Interdits : push direct sur main, force push, secrets, données et modèles dans git.
+- Verrous : dans .claude/settings.json, refuse `git push --force` et tout push sur main. Donne-moi la liste exacte des protections de main à activer sur GitHub.
+- Modèle de PR (ce qui change, pourquoi, comment vérifier) et modèle d'issue.
+Vérifie la syntaxe des réglages dans la documentation officielle de Claude Code, lance `make check` et `make zip` toi-même et liste le contenu du zip. Explique en dix lignes ce que tu as créé et pourquoi.
 ```
 
 **Constraints imposed on the AI:**
@@ -89,7 +114,7 @@ Copy this block for each new entry, numbered in order.
 
 **Summary of the AI's answer:**
 
-- Checked that the repository path (`C:\Users\cleme\dev\Projet_footrating`) is outside the OneDrive folder.
+- Checked that the repository path (`C:\Users\cleme\dev\...`) is outside the OneDrive folder.
 - Ran `git init -b main`; created `src/`, `tests/fixtures/`, `notebooks/`, `configs/`, `results/`, `docs/decisions/`, `data/raw/` and `data/processed/` (empty folders kept with `.gitkeep`), and `data/README.md` (sources, licences, quarantine table).
 - Rewrote `.gitignore` so that everything in `data/` is ignored except the README and the two empty folders, plus models, `*.parquet`, `*.pkl`, `*.joblib`, secrets, `docs/planning/` and the course PDF. Checked with `git check-ignore -v` on dummy files.
 - Commit `00e1632` on top of the existing GitHub `main` (`6ca1957`): specification, PROMPT_LOG entry 1, README, CLAUDE.md, prompts file and folder layout. `docs/guide/guide-demarrage-projet-ml.pdf` was already on GitHub; at our request it was removed from git and added to `.gitignore` (it remains in the history of the first commit).
@@ -101,7 +126,7 @@ Copy this block for each new entry, numbered in order.
 
 - Kept: the folder layout, the `.gitignore` rules for data and models, the uv + Makefile + CI set-up, `make check` as the single quality gate, and the list of branch protections for `main` (we turned them on in GitHub).
 - Corrected: the AI first read the task narrowly (init and first commit only); we pointed it to the full prompt 2.
-- Corrected: the AI offered to create a new GitHub repository; one already existed (`Projet_footrating`), so it rebuilt its commits on top of the existing `main` instead of overwriting it.
+- Corrected: the AI offered to create a new GitHub repository; one already existed, so it rebuilt its commits on top of the existing `main` instead of overwriting it.
 - Corrected: the commands the AI gave us to check its work (`git log`, `mingw32-make check`) failed because they did not start with `cd` into the project folder.
 - Changed: the start-up guide PDF was removed from git and ignored (the AI had kept it tracked and only excluded it from the zip); the zip is named `Group_footrating_DS_Project.zip` because we have no group number.
 - [To check by us before the submission.]
