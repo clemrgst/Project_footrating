@@ -134,7 +134,6 @@ For each entry: what we asked, the constraints we set, what came back, and what 
 
     Pour chaque boucle, écris dans docs/boucles.md : déclencheur, condition d'arrêt, plafond, comment la couper. Vérifie la syntaxe dans la documentation officielle, et teste chaque niveau sur une petite tâche réelle.
 
-    Avant de coder, donne-moi un plan étape → vérification et attends mon accord. Montre-moi chaque document avant de l'enregistrer. Ne fais aucun commit et ne touche pas au miroir.
 
 **Constraints imposed on the AI:**
 
