@@ -149,12 +149,12 @@ Niveau 2, la boucle par objectif : crée docs/PLAN.md (tâches, module, proprié
 
 Pour chaque boucle, écris dans docs/boucles.md : déclencheur, condition d'arrêt, plafond, comment la couper. Vérifie la syntaxe dans la documentation officielle, et teste chaque niveau sur une petite tâche réelle.
 
-Avant de coder, donne-moi un plan étape → vérification et attends mon accord. Montre-moi chaque document avant de l'enregistrer. Ne fais aucun commit et ne touche pas au miroir.
+Avant de coder, donne-moi un plan étape → vérification et attends mon accord. Montre-moi chaque document avant de l'enregistrer. Ne fais aucun commit […].
 ```
 
 **Constraints imposed on the AI:**
 
-- *Process:* give a `step → verify` plan and wait for our OK before coding; stop after each level; show every document before saving it; no commit; do not touch the mirror repository; stop before the real `/boucle` test so that we type `/boucle` ourselves.
+- *Process:* give a `step → verify` plan and wait for our OK before coding; stop after each level; show every document before saving it; no commit; stop before the real `/boucle` test so that we type `/boucle` ourselves.
 - *Evidence:* check the skill syntax in the official documentation and cite the exact page; do not use a frontmatter field that is not on that page; do not add a task to `docs/PLAN.md` without a source.
 - *Leakage guardrails:* `make check` must include the data schema tests and the split leakage tests as soon as they exist; `/boucle` never modifies an existing test to make it pass without telling us.
 - *Loop limits:* one round = one run of `make check`, cap of 10 rounds; the real test is a minimal schema test on the synthetic fixture only (the real player-match table is T4).
