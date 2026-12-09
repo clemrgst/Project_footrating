@@ -23,8 +23,8 @@
   - Threshold of 20 or 30 minutes: drops many more substitutes, whom the model must also
     rate (training matches: 1,708 rows between 10 and 20 minutes, 1,739 between 20 and
     30).
-- **Evidence (training matches only, `footrating.eda.target_by_minutes`, run by Clément
-  on 2026-12-06):** rows under 10 minutes have a mean score of 0.0016 (std 0.0090,
+- **Evidence (training matches only, `results/target_by_minutes.csv`, written by
+  `uv run python scripts/eda_tables.py`):** rows under 10 minutes have a mean score of 0.0016 (std 0.0090,
   489 rows), close to the 10–20 bin (0.0024, std 0.0105) and well below full matches
   (90+ minutes: 0.0081, std 0.0188). The table shows no sharp break at 10 minutes: the
   threshold is a convention that removes the shortest appearances at a small cost
