@@ -77,15 +77,13 @@ Copy this block for each new entry, numbered in order.
 ## Error 4 — Stacked pull requests merged into the wrong base branch
 
 - **Date:** 2026-12-06
-- **Caught by:** the AI, when it checked main before the mirror step; confirmed by
-  Clément
+- **Caught by:** the AI; confirmed by Clément
 - **Module:** project-wide (Git)
 - **AI error:** the AI said that "GitHub will move the next PR onto main" after each
   merge. GitHub only does this when the base branch is deleted, so PRs #35–#37 were
   merged into feat/t5, feat/t10 and feat/t11, not into main.
 - **How we detected it:** the GitHub API showed base=feat/t5 for #35, and main had no
   `src/footrating/models/tuning.py`.
-- **Impact:** T10, T11 and T6 were missing from main while their issues looked done;
-  the mirror would have been built from an incomplete main.
+- **Impact:** T10, T11 and T6 were missing from main while their issues looked done.
 - **Correction:** one PR from feat/t6 to main (#38) closed #9, #13 and #14.
 - **Commit:** PR #38
