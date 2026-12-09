@@ -118,11 +118,10 @@ merged with the pull request "Feat/t5" (2026-12-06).
 2026-12-06).** The AI said that GitHub would move the next pull request onto `main` after
 each merge. GitHub does this only when the base branch is deleted, so the pull requests
 "Feat/t10", "Feat/t11" and the first "Feat/t6" were merged into `feat/t5`, `feat/t10` and
-`feat/t11`, not into `main`. *Detection:* the AI noticed it when it checked `main` before
-copying the changes to the mirror repository, and Clément confirmed it; the GitHub API
+`feat/t11`, not into `main`. *Detection:* the AI noticed it when it checked `main`, and
+Clément confirmed it; the GitHub API
 showed the wrong base branch, and `main` had no `src/footrating/models/tuning.py`.
-*Impact:* T10, T11 and T6 were missing from `main` while their issues looked done, and the
-mirror would have been built from an incomplete `main`. *Correction:* a second pull request
+*Impact:* T10, T11 and T6 were missing from `main` while their issues looked done. *Correction:* a second pull request
 "Feat/t6", from `feat/t6` to `main`.
 
 **Other corrections.** The prompt log records smaller errors corrected before they reached
